@@ -18,6 +18,14 @@ ships with the Cyrius toolchain:
   by the server's own toolchain, never another project's pin.
 - **Hover**, **go-to-definition** (across files), **references**, **document symbols** and **semantic tokens**
   — from the server's cross-file symbol table (fns, vars, enums, structs, enum members).
+- **Workspace symbols** (cyrius ≥ 6.7.22) — a case-insensitive name search over every file the open
+  documents' projects index: Claude Code's `workspaceSymbol` finds a symbol without a file that uses it.
+  From the same server release, semantic tokens color every word the compiler reserves (`switch`, `case`,
+  `pub` / `public`, `private`, `mod`, `use`, `asm`, `object`, `async` and `await` were plain identifiers
+  before).
+
+The server ships with the Cyrius toolchain, so a capability arrives with the toolchain release that
+carries it — this plugin only wires the server in. Check yours with `cyrius version`.
 
 Claude Code pushes the diagnostics into the session after each edit of a handled file; the navigation
 requests are served to the `LSP` tool.
@@ -80,6 +88,10 @@ filtered to `cyrius-lsp--v*` tags.
 - **0.1.0** — the initial wiring.
 
 ## History
+
+- **0.3.0** — documents workspace symbols and the full keyword set (both served by cyrius-lsp from
+  cyrius 6.7.22).
+- **0.2.0** — a launcher finds the server when `~/.cyrius/bin` is not on Claude Code's `PATH`.
 
 Before this plugin, every Cyrius repo carried its own byte-identical `.lsp.json`. See the archived
 [proposal](https://github.com/MacCracken/cyrius/blob/main/docs/development/archive/consolidate-cyrius-lsp-claude-plugin.md).
