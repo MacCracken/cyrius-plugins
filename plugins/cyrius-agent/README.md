@@ -1,0 +1,35 @@
+# cyrius-agent
+
+Agent skills for the [Cyrius](https://github.com/MacCracken/cyrius) language. Claude Code loads
+each skill when its description matches the work at hand.
+
+| Skill | When it applies |
+|---|---|
+| [`writing-cyrius`](skills/writing-cyrius/SKILL.md) | Writing, building, testing and debugging programs **in** Cyrius — any repo with a `cyrius.cyml` or `.cyr`-family sources. Orientation (the manifest's pin is the language you write for), the CLI, the rules that bite, the debug loop, and an [index of example repos by kind](skills/writing-cyrius/references/examples.md). |
+| [`cyrius-language-dev`](skills/cyrius-language-dev/SKILL.md) | Working **on** the language — the compiler, the seed → cybs → cycc bootstrap, the stdlib and its folded libraries, the CLI, the gates and the release flow. Inside the cyrius checkout only; it routes to the repo's own `CLAUDE.md`, which stays the authority. |
+| [`cyrius-hardening`](skills/cyrius-hardening/SKILL.md) | The **P(-1)** project-hardening pass: cleanliness, the test sweep, a benchmark baseline, an audit, fixes and refactors, post-audit benchmarks, the docs — following the project's own `CLAUDE.md` variant of P(-1) where it has one. |
+
+Pair it with [`cyrius-lsp`](../cyrius-lsp) so the LSP tool can navigate Cyrius code.
+
+## Installation
+
+```sh
+/plugin marketplace add MacCracken/cyrius-plugins
+/plugin install cyrius-agent@cyrius-plugins
+```
+
+The skills read the Cyrius toolchain on the machine (`cyrius`, `~/.cyrius/lib/`) and, when present,
+a cyrius checkout (the language guide) and vidya (the field notes); nothing else is installed.
+
+## Releases
+
+Tags follow the marketplace's [tag convention](../../README.md#tag-convention):
+`cyrius-agent--v<X.Y.Z>`.
+
+## History
+
+- **0.1.0** — the three skills: `writing-cyrius`, `cyrius-language-dev`, `cyrius-hardening`.
+
+## License
+
+GPL-3.0-only, matching the rest of the Cyrius toolchain.

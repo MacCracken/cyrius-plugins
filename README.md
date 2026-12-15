@@ -34,22 +34,19 @@ Updates flow automatically: `/plugin marketplace update`.
 
 | Plugin | Status | Description |
 |--------|--------|-------------|
-| [`cyrius-lsp`](plugins/cyrius-lsp) | 0.2.0 | Wires `cyrius-lsp` to all `.cyr`-family files (`.cyr` / `.tcyr` / `.bcyr` / `.fcyr` / `.scyr` / `.smcyr`) — diagnostics from `cycc`, hover, go-to-definition, references, symbols, semantic tokens; finds the server without `~/.cyrius/bin` on `PATH`. |
+| [`cyrius-lsp`](plugins/cyrius-lsp) | 0.3.0 | Wires `cyrius-lsp` to all `.cyr`-family files (`.cyr` / `.tcyr` / `.bcyr` / `.fcyr` / `.scyr` / `.smcyr`) — diagnostics from `cycc`, hover, go-to-definition, references, document and workspace symbols, semantic tokens; finds the server without `~/.cyrius/bin` on `PATH`. |
+| [`cyrius-agent`](plugins/cyrius-agent) | 0.1.0 | Agent skills: `writing-cyrius` (programs in Cyrius), `cyrius-language-dev` (work on the language itself), `cyrius-hardening` (the P(-1) pass). |
 
 Future slots land as additional entries here, not as bloat in the language repo.
 
-### Planned (the user, 2026-10-19 — "at some point")
+### Planned
 
-- **A skill for language development** — an agent skill for working ON Cyrius itself (the compiler, its
-  stdlib and toolchain): the repo's process (one bite at a time, self-host and seed-derive after every compiler
-  change, the release gate, cross-OS verification on real hardware), where things live, and how decisions and
-  issues are recorded.
-- **A skill for writing Cyrius** — a skill for writing programs IN the language: the language reference
-  (`docs/guides/cyrius-guide.md`), idioms, the stdlib, the common gotchas (vidya's field notes), and
-  `cyrius build` / `test` / `fmt` / `lint`.
 - Slash commands for `cyrius test` / `cyrius bench`.
 
-Each lands as its own plugin under `plugins/` with its own `<name>--v<X.Y.Z>` tags.
+(The language-development and writing-Cyrius skills planned 2026-10-19 shipped as `cyrius-agent` 0.1.0, with
+the P(-1) hardening pass beside them.)
+
+Each plugin versions independently, with its own `<name>--v<X.Y.Z>` tags.
 
 ## Layout
 
@@ -60,13 +57,21 @@ cyrius-plugins/
 ├── .claude-plugin/
 │   └── marketplace.json          # catalog: lists every plugin + source path
 ├── plugins/
-│   └── cyrius-lsp/
+│   ├── cyrius-lsp/
+│   │   ├── .claude-plugin/
+│   │   │   └── plugin.json       # plugin manifest (name, version, author)
+│   │   ├── .lsp.json             # LSP server config (extensions → the launcher)
+│   │   ├── scripts/
+│   │   │   └── launch-cyrius-lsp.sh  # finds cyrius-lsp without ~/.cyrius/bin on PATH
+│   │   └── README.md             # per-plugin install + capabilities
+│   └── cyrius-agent/
 │       ├── .claude-plugin/
-│       │   └── plugin.json       # plugin manifest (name, version, author)
-│       ├── .lsp.json             # LSP server config (extensions → the launcher)
-│       ├── scripts/
-│       │   └── launch-cyrius-lsp.sh  # finds cyrius-lsp without ~/.cyrius/bin on PATH
-│       └── README.md             # per-plugin install + capabilities
+│       │   └── plugin.json
+│       ├── skills/
+│       │   ├── writing-cyrius/       # SKILL.md + references/examples.md
+│       │   ├── cyrius-language-dev/  # SKILL.md
+│       │   └── cyrius-hardening/     # SKILL.md (P(-1))
+│       └── README.md
 ├── .github/
 │   └── workflows/
 │       └── validate.yml          # CI: validates manifests on push/PR

@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "cyrius-plugins",
-  "description": "Claude Code plugins for the Cyrius language toolchain \u2014 currently the cyrius-lsp language-server wiring; future Cyrius-related Claude Code extensions land here. Sibling repo to MacCracken/cyrius (the language).",
+  "description": "Claude Code plugins for the Cyrius language toolchain — the cyrius-lsp language-server wiring and the cyrius-agent skills (writing Cyrius, working on the language, the P(-1) hardening pass). Sibling repo to MacCracken/cyrius (the language).",
   "owner": {
     "name": "Robert MacCracken",
     "email": "robert.maccracken@gmail.com"
@@ -9,13 +9,25 @@
   "plugins": [
     {
       "name": "cyrius-lsp",
-      "description": "Cyrius language server (cyrius-lsp) wired to every .cyr-family extension (.cyr / .tcyr / .bcyr / .fcyr / .scyr / .smcyr): diagnostics from cycc through the cyrius CLI, hover, go-to-definition, references, document symbols and semantic tokens; a launcher finds the server when ~/.cyrius/bin is not on PATH.",
-      "version": "0.2.0",
+      "description": "Cyrius language server (cyrius-lsp) wired to every .cyr-family extension (.cyr / .tcyr / .bcyr / .fcyr / .scyr / .smcyr): diagnostics from cycc through the cyrius CLI, hover, go-to-definition, references, document and workspace symbols, and semantic tokens; a launcher finds the server when ~/.cyrius/bin is not on PATH.",
+      "version": "0.3.0",
       "author": {
         "name": "Robert MacCracken",
         "email": "robert.maccracken@gmail.com"
       },
       "source": "./plugins/cyrius-lsp",
+      "category": "development",
+      "homepage": "https://github.com/MacCracken/cyrius"
+    },
+    {
+      "name": "cyrius-agent",
+      "description": "Agent skills for Cyrius: writing-cyrius (write, build, test and debug programs in any Cyrius project), cyrius-language-dev (work on the compiler, bootstrap and stdlib inside the cyrius repo) and cyrius-hardening (the P(-1) project-hardening pass).",
+      "version": "0.1.0",
+      "author": {
+        "name": "Robert MacCracken",
+        "email": "robert.maccracken@gmail.com"
+      },
+      "source": "./plugins/cyrius-agent",
       "category": "development",
       "homepage": "https://github.com/MacCracken/cyrius"
     }

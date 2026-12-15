@@ -1,0 +1,10 @@
+{
+  "name": "cyrius-agent",
+  "description": "Agent skills for the Cyrius language: writing-cyrius (write, build, test and debug programs in any Cyrius project), cyrius-language-dev (work on the Cyrius compiler, bootstrap and stdlib inside the cyrius repo), and cyrius-hardening (the P(-1) project-hardening pass).",
+  "version": "0.1.0",
+  "author": {
+    "name": "Robert MacCracken"
+  },
+  "homepage": "https://github.com/MacCracken/cyrius",
+  "license": "GPL-3.0-only"
+}
