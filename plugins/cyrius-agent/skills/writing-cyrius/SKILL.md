@@ -71,7 +71,19 @@ the entry file. A raw `cycc` pipe is for the compiler's own self-host only.
   float builtins. Write float constants as float literals (`1.0`, never `1`): where an integer
   reaches a float slot it can be taken as a bit pattern — the compiler warns or refuses in the
   places it can see (an `: f32` default, a generic's `T = f64`), and `f32_from(1)` silently
-  narrows a denormal to zero.
+  narrows a denormal to zero. From cyrius 6.7.23 a float literal beside an `f32` is an `f32`; on an
+  older pin `x * 2.0` with `x: f32` is 0, with a warning.
+- **`for x in v` walks a range (`0..n`) or a vec.** From 6.7.23 anything else is refused by name; on an
+  older pin a slice or a `Str` there compiles and crashes. `for x in &s` walks a slice of 8-byte
+  elements; use a counted loop for the rest.
+- **A line that starts `#derive(` is a derive, not a comment.** From 6.7.23 a word it does not know
+  stops the build; before, the line was skipped in silence.
+- **`mod NAME;` prefixes every name of its file**: functions, and from 6.7.23 globals and constants
+  too. Other files write `NAME_cnt`; the file itself reads `cnt`.
+- **Operators on structs group as on numbers from 6.7.23**: `a / b / c` is `(a / b) / c`. An older pin
+  computes `a / (b / c)`, in silence. Code that must run on both writes the parentheses.
+- **An enum can hold its data inline from 6.7.23**: `enum S: union { Dot(P); Len(i64); Nil(); }`, with
+  `match s { Dot(p) => { … } }`. Build a value with the variant's call, `Nil()` included.
 - **Functions take any number of arguments**; multi-value returns are `return (a, b);` received
   with `var x, y = f();`. If the compiler rejects valid Cyrius, that is a compiler bug — stop,
   make a minimal repro and tell the user; don't contort the program silently around it.

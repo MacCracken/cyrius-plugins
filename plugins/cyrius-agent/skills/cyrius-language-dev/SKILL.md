@@ -67,8 +67,8 @@ sh scripts/check.sh <selector>                               # the gates the cha
 ## 4. Before a release is tagged
 
 `sh scripts/release-gate.sh` must be GREEN: self-host fixpoint, the ARM binary in lockstep, seed
-derive, the full `check.sh` (no SKIP passes), the stub sweep, cross-OS self-host on all four hosts,
-bench. Never tag with it red. Then `sh scripts/version-bump.sh <new>` (never hand-write `VERSION`),
+derive, the full `check.sh` (no SKIP passes), the stub sweep, the gate mutants (every defect a gate
+declares still turns its row red), cross-OS self-host on all four hosts, bench. Never tag with it red. Then `sh scripts/version-bump.sh <new>` (never hand-write `VERSION`),
 the CHANGELOG entry, and the docs. The agent commits; the maintainer pushes and tags.
 
 ## 5. The folded stdlibs (lib/ files that come from their own repos)

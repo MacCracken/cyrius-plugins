@@ -28,6 +28,9 @@ Tags follow the marketplace's [tag convention](../../README.md#tag-convention):
 
 ## History
 
+- **0.1.1** — `writing-cyrius` names what cyrius 6.7.23 changed and what an older pin does instead (float
+  literals beside an `f32`, `for x in`, `#derive(` lines, `mod`, struct operators, inline enums);
+  `cyrius-language-dev` names the release gate's mutant step.
 - **0.1.0** — the three skills: `writing-cyrius`, `cyrius-language-dev`, `cyrius-hardening`.
 
 ## License
