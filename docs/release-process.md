@@ -17,6 +17,13 @@ Two dashes between name and `v` so plugin names containing a dash
 
 ## Cutting a release
 
+### 0. `cyrius-agent`: check the skills against the newest released cyrius
+
+The skills carry facts of the toolchain, and a page that was right two releases ago can name a command that is gone. Before
+the bump, read cyrius's CHANGELOG and `docs/development/ecosystem-migration.md` since the version that the last History line
+names, run the commands and samples on the newest RELEASED cyrius, and write that version into the new History line. A skill
+never says what an unreleased cyrius will do.
+
 ### 1. Bump version in BOTH manifests
 
 `claude plugin tag` refuses to tag if the marketplace entry and the
@@ -81,19 +88,18 @@ Pushing the tag fires
 Why `jq` not `claude plugin tag --dry-run`: at release-workflow run
 time the tag exists by definition (the workflow fired *because* it
 was pushed), and `--dry-run` treats tag existence as an error. The
-`jq` cross-check is what step 3 of the local pre-tag flow above also
-relies on — but at *that* point the tag doesn't exist yet, so
-`--dry-run` works and we use it for the additional validation it
-gives.
+local flow checks the same thing in step 2 with `--dry-run`, which
+works there because the tag doesn't exist yet.
 
 The Release page is the user-facing changelog entry per version.
 
 ### 6. Verify users see the update
 
-After the Release lands, downstream users get the update on next
-`/plugin marketplace update` (or auto-update if Claude Code's polling
-fires first). No registry to publish to — the marketplace IS the
-git repo, so the new tag IS the new version.
+After the Release lands, users get the update with
+`claude plugin marketplace update cyrius-plugins`, then
+`claude plugin update <name>@cyrius-plugins`, and a new session. An
+installed plugin keeps its version until then. No registry to publish
+to — the marketplace IS the git repo, so the new tag IS the new version.
 
 ## Versioning policy
 
@@ -107,8 +113,7 @@ Standard SemVer:
   break in existing wiring.
 - **Major (X.Y.Z → X+1.0.0)** — breaking change (extension removed,
   command name renamed, server config schema change requiring user
-  reconfig). Document the migration in the plugin's README + a top-level
-  CHANGELOG entry.
+  reconfig). Document the migration in the plugin's README.
 
 Pre-1.0 (`0.X.Y`) plugins MAY break in minor releases — flag clearly
 in the bump commit message.

@@ -5,113 +5,141 @@ description: Write, build, test and debug programs in the Cyrius language — an
 
 # Writing Cyrius
 
-Cyrius is a sovereign, self-hosting systems language: an i64 core, no libc, no try / catch, a
-29 KB seed it bootstraps from. Programs are compiled by `cycc` and driven by the `cyrius` CLI.
-This skill is how to work in a Cyrius project without guessing.
+Cyrius is a sovereign, self-hosting systems language: an i64 core, no libc, no try / catch. `cycc` compiles it, and the
+`cyrius` CLI drives the work. This skill is how to work in a Cyrius project without guessing. It says what holds on
+**cyrius 6.8.7**.
 
 ## 1. Orient first (before writing a line)
 
-1. **The project's `CLAUDE.md`** — its rules win over this skill.
-2. **`cyrius.cyml`** — the manifest:
-   - `[package] cyrius = "X.Y.Z"` is **the language you are writing for**. A feature newer than
-     the pin does not exist in this project. Check `cyrius version`, and say so if the two differ.
-   - `[build] entry` / `output`, `[deps] stdlib = [...]` (the stdlib modules auto-included for the
-     build), `[test]`, `[lib.<profile>]` (a library's distributable bundles).
-3. **The truth about the language** is the guide, `docs/guides/cyrius-guide.md` in a cyrius
-   checkout (`../cyrius` is common) or on GitHub (MacCracken/cyrius). It is 12,000+ lines: jump to
-   a section by its `## ` heading (Types, Variables, Functions, Structs, Strings, Slices, Traits,
-   `dyn`, Multi-Return, Tuples, Switch, Match, Sum Types, `?` Propagation, Generic Functions,
-   Closures, Async / Await, Includes, Visibility, Preprocessor, Attributes, Manifest keys, Tests,
-   Build Tool & Dependencies, Allocators & Arenas, Kernel Mode, Targeting Windows / AGNOS, Gotchas).
-4. **The stdlib is source you can read**: the project's own `lib/` (vendored by `cyrius deps`, at
-   the pin's version) and `~/.cyrius/lib/` (the installed toolchain's). Read the module before you
-   call it — signatures, ownership and error conventions are in its comments.
-5. **Field notes** (gotchas met in real work): vidya's `content/cyrius/field_notes/language/*.cyml`
-   when a vidya checkout is present.
+1. **The project's `CLAUDE.md`**: its rules win over this skill.
+2. **`cyrius.cyml`**, the manifest. `[package] cyrius = "X.Y.Z"` is **the language you are writing for**: inside the project
+   every `cyrius` command runs that version, and `cyrius version` prints it. For another version change the pin: a
+   `versions/<v>/bin` put first in `PATH` still compiles with the default one. The rest: `[build]` entry and output,
+   `[deps] stdlib` (the modules put in front of every program), `[test]`, `[lib.<profile>]` (a library's bundles).
+3. **The pin is older than 6.8.7: read [references/by-pin.md](references/by-pin.md) before you write.** Rules below are
+   newer than that pin, and an older compiler often computes something else without a message.
+4. **The truth about the language** is the guide, `docs/guides/cyrius-guide.md` in a cyrius checkout (`../cyrius` is common)
+   or on GitHub (MacCracken/cyrius). It is long: `grep -nE '^##+ '` lists its sections, read the one on your construct
+   (*Where a struct lives*, *Operators on structs*, *Slices*, *Sum Types*, *Generic Functions*, *Closures* ..). A version in
+   parentheses is the release that brought a feature. For an older pin: `git show <pin>:<path>`.
+5. **The stdlib is source you can read**: the project's `lib/`, or `~/.cyrius/versions/<pin>/lib/`. Read the module before
+   you call it: signatures, ownership and error conventions are in its comments. Gotchas met in real work: vidya's
+   `content/cyrius/field_notes/language/*.cyml`, where a checkout is present.
 
-Examples of every kind of Cyrius program are indexed in
-[references/examples.md](references/examples.md) — read a nearby exemplar before inventing a shape.
+[references/examples.md](references/examples.md) lists Cyrius programs by kind: read a near one before inventing a shape.
 
 ## 2. The commands
 
 | Do | Command |
 |---|---|
-| Build the project | `cyrius build` (the manifest's entry / output; resolves `[deps]` first) |
-| Build one file | `cyrius build <src> <out>` — **always name the output** |
+| Build the project | `cyrius build` (the manifest's entry and output; resolves `[deps]` first) |
+| Build one file | `cyrius build <src> <out>`: **always name the output** |
 | Compile + run | `cyrius run <src.cyr> [args]` |
-| Type / syntax check | `cyrius check <file>` (`--with-deps` inside a project) |
+| Check one file | `cyrius check --with-deps --no-redirect <file>` in a project · `cyrius check <file>` outside one |
 | Tests | `cyrius test` (every `.tcyr`, recursive) · `cyrius test <file\|dir>` |
-| Benchmarks / fuzz | `cyrius bench` · `cyrius fuzz [--poison]` |
+| Benchmarks / fuzz | `cyrius bench` · `cyrius fuzz [--poison] [file\|dir]` |
 | Format / lint / vet | `cyrius fmt --check <files>` (`cyrius fmt <file>` rewrites) · `cyrius lint <files>` · `cyrius vet <entry>` |
 | Whole-project sweep | `cyrius audit` (fmt, lint, docs, tests, bench) |
-| Dependencies | `cyrius deps` (fills `lib/` + `cyrius.lock`) · `cyrius deps --verify` |
-| Library bundle | `cyrius distlib [--all]` → `dist/` |
-| Cross-compile | `cyrius build --aarch64` · `--win` (PE32+) · `--agnos`; `cyrius run --aarch64` runs under qemu |
+| Dependencies | `cyrius deps` (fills `lib/` and `cyrius.lock`) · `cyrius deps --locked` (CI: compares, writes nothing) |
+| Library bundle | `cyrius distlib [--all]` → `dist/` · `cyrius distlib --check` |
+| Another target | `cyrius build` with `--aarch64`, `--riscv64`, `--win` (PE32+) or `--agnos`, then `<src> <out>` · `run`, `test`, `bench`, `fuzz` with the first two (qemu-user) or `--win` (wine) |
 | New project | `cyrius init [--lib] <name>` |
 
-**Never `cat file | cycc`** to build a project: `cyrius build` resolves deps, prepends the manifest's
-includes, sets the flags and writes the `#@incdir` marker that makes `include` resolve relative to
-the entry file. A raw `cycc` pipe is for the compiler's own self-host only.
+**Never `cat file | cycc`** to build a project: `cyrius build` resolves the deps, puts the manifest's modules in front, sets
+the flags and makes `include` resolve beside the entry file.
 
-## 3. Rules that bite (each has cost real hours)
+## 3. Rules that bite (each costs a wrong program or a failed build)
 
-- **`var x[N]` in a fn is N BYTES** (rounded up to 8) — a buffer, not N slots. For N i64 slots
-  write `var a: i64[N]`. A bare top-level array is N × 8.
-- **`>>` is LOGICAL, `>>>` is ARITHMETIC** — the reverse of C / JS / Java. Sign-preserving shift
-  of a negative number needs `>>>`.
-- **No try / catch, by design.** Fallible calls return `Result<T, E>` / `Option`; propagate with
-  `?`, branch with `match`. Read the module's error type before handling it.
-- **Reserved words are a class**, not a list you remember: the statement keywords (`switch`,
-  `case`, `match`, `impl`, `trait`, `dyn`, `const`, `mod`, `use`, `pub` / `public`, `private`,
-  `shared`, `object`, `stack`, …), the builtins (`load8`…`store64`, `syscall`, `defer`, `secret`,
-  `union`, `async`, `await`, the `f64_*` / SIMD intrinsics) and the name-recognised intrinsics
-  (`sizeof`, `mulh64`, `fncall0`…`fncall8`) cannot be declared as names. `loop` and `kernel` are
-  contextual. The compiler names the one you hit — rename, don't fight it.
-- **Every value is an i64 at the core.** Floats are typed (`: f64`, `: f32`) and go through the
-  float builtins. Write float constants as float literals (`1.0`, never `1`): where an integer
-  reaches a float slot it can be taken as a bit pattern — the compiler warns or refuses in the
-  places it can see (an `: f32` default, a generic's `T = f64`), and `f32_from(1)` silently
-  narrows a denormal to zero. From cyrius 6.7.23 a float literal beside an `f32` is an `f32`; on an
-  older pin `x * 2.0` with `x: f32` is 0, with a warning.
-- **`for x in v` walks a range (`0..n`) or a vec.** From 6.7.23 anything else is refused by name; on an
-  older pin a slice or a `Str` there compiles and crashes. `for x in &s` walks a slice of 8-byte
-  elements; use a counted loop for the rest.
-- **A line that starts `#derive(` is a derive, not a comment.** From 6.7.23 a word it does not know
-  stops the build; before, the line was skipped in silence.
-- **`mod NAME;` prefixes every name of its file**: functions, and from 6.7.23 globals and constants
-  too. Other files write `NAME_cnt`; the file itself reads `cnt`.
-- **Operators on structs group as on numbers from 6.7.23**: `a / b / c` is `(a / b) / c`. An older pin
-  computes `a / (b / c)`, in silence. Code that must run on both writes the parentheses.
-- **An enum can hold its data inline from 6.7.23**: `enum S: union { Dot(P); Len(i64); Nil(); }`, with
-  `match s { Dot(p) => { … } }`. Build a value with the variant's call, `Nil()` included.
-- **Functions take any number of arguments**; multi-value returns are `return (a, b);` received
-  with `var x, y = f();`. If the compiler rejects valid Cyrius, that is a compiler bug — stop,
-  make a minimal repro and tell the user; don't contort the program silently around it.
-- **The program shape**: `fn main() { …; return 0; }` then `var r = main(); sys_exit_group(r);`
-  (`sys_exit_group`, not `syscall(60, …)`: the bare exit ends only the calling thread).
-- **Tests** are `.tcyr` files: assert real values (`assert_eq(got, want, "what")`, never
-  `assert(1, …)`), end with `assert_summary()`, and clamp its count before exiting — a failure
-  count of 256 exits 0 otherwise. Name tests by topic, never by sequence ("pass2", "v3").
-- **Includes are explicit**: `include "lib/<module>.cyr"`; a `lib/` module includes the modules
-  whose constants it uses. Visibility: a bare `private` makes a file private-by-default, `public`
-  re-exposes.
-- **`lib/` is populated by `cyrius deps`, never symlinked and never hand-edited.** A vendored file
-  is overwritten at the next re-vendor; a stdlib bug is fixed upstream in cyrius (or its folded
-  library) and re-vendored.
-- **Strings**: a `"literal"` is a C string; `Str` is the length-carrying type; adjacent literals
-  join with `+` at compile time (cyrius ≥ 6.7.19). Check which one an API takes.
-- **Targets are real**: code that compiles for `--win` / `--aarch64` is not code that runs there.
-  Say what was run where, and on which host; qemu is not hardware.
+### Numbers and memory
+- **`var x[N]` in a fn is N BYTES** (rounded up to 8), not N slots: for slots write `var a: i64[N]`. A bare top-level array
+  is N × 8. An overrun changes the neighbour in silence.
+- **`>>` is LOGICAL, `>>>` is ARITHMETIC**, the reverse of JS and Java: `-8 >>> 1` is -4.
+- **Declare every float `: f64` or `: f32`.** An untyped `var c = 1.5;` holds the bits alone, and `+ - * /` go by the LEFT
+  operand: `c * 2.0`, `n * x` and `0 - x` are integer arithmetic. Write `2.0 * x`, `-x`, and `f64_from(n)` for a run-time
+  integer. `var x: f64 = 1;` and `f(3)` keep the integer's bits, about 0: write `1.0`, and `0.001` for `1e-3`. Most of this
+  only warns: **read a float warning as a wrong result**.
+- **`alloc()` is a bump heap**: no block is freed alone, and `alloc_reset()` ends every pointer that came from it, those
+  inside a `Str`, a `Vec` or a map too. `fl_alloc` / `fl_free` give one block back, an arena all of its own at once.
+
+### Functions and control flow
+- **Every path that gives a value needs its `return`.** A function that reaches its `}` gives 0, and nothing says so:
+  `fn wrap(x) { inner(x); }` is 0 whatever `inner` gives. (`a * b;` there is refused: `expected '=', got '*'`.)
+- **A `Result` or an `Option` is two values**: `var t, v = f();`, then `match t { Ok => { .. v .. } Err => { .. v .. } }` or
+  `if (is_err_result(t) == 1)`. A function that returns a variant returns one on every path: `return v;` there only warns,
+  and the caller reads `v` as the tag. The payload is one word: a struct is refused, a float comes out as `var d: f64 = v;`.
+- **`?` is for a `Result` alone**: `var v = f()?;` goes on with the payload of `Ok` and returns the `Err`. On an `Option` it
+  goes on after a `None` and returns a `Some`, in silence: write `var t, v = f(); if (is_none(t) == 1) { return None(); }`.
+- **An `enum` of yours with data**: `enum E: union { V(P); W(); }` is a value to store, copy and match with `V(x) =>`.
+  `enum E: stack` is two values as a `Result` is, with arms `V =>`. A plain `enum E { V(a, b); W(); }` is a box on the heap:
+  `match load64(b) { V => { .. load64(b + 8) .. } .. }`, and `match b` takes no arm, in silence.
+- **Several values** come with `return (a, b);` and are received with `var x, y = f();`. **A scope declares a name once**: a
+  second `var t, b = g();`, or a second `_`, is `duplicate variable`. Write `t2`, or `t, b = g();` into names that exist.
+- **In `var x = f(x);` the inner `x` is the one AROUND the line**: declare what a loop carries before the loop.
+- **A `case` never falls through**: `case 6, 7:` is one body for both; in `case 6: case 7:` a 6 does nothing (it warns).
+- **`for x in v` walks a range (`0..n`) or a vec.** An array, a slice and a `Str` are refused; a C string is read as a vec.
+- **Call a closure or a function pointer with `callptr(f, x)`**: `f(x)` with a variable `f` is an undefined function. In a
+  closure a captured struct is `s.x` or `&s`, never the bare `s`.
+
+### Structs, slices and strings
+- **A struct literal is only the whole initializer of a `var`**, never a `return` value, an argument, an assigned value or
+  an element of another literal: `var r = P { 1, 2 }; return r;`.
+- **`var c = p;`, `o = p;` and a parameter `x: P` copy a struct value `p`.** `var h: P = &p;` (a handle) and
+  `var q: *P = &p;` are second names for it. To change the caller's struct take an `x: *P` and pass `&p`.
+- **A struct on the heap is a handle**: `var e: P = alloc(sizeof(P));`, and `var e: P = vec_get(v, i);` for one that comes
+  back. `var e: *P = alloc(..)` is right too, but warns, *assigning non-pointer to typed pointer*. For `w[i]` on the heap:
+  `fn words(n): *i64 { return alloc(n * 8); }`, then `var w: *i64 = words(9);`.
+- **A struct over 8 bytes is not a number**: name the field, `s.a`. An untyped parameter and `1 + s` still take its first
+  word in silence, and so does `vec_push(v, s)`: push a handle, and give a struct parameter its type. `a + b` on structs
+  calls your `fn P_add(a: P, b: P): P` (`_sub`, `_mul`, `_div`).
+- **A `*P` takes a pointer to a `P` alone.** To read one struct's memory as another on purpose, go through a function whose
+  parameter has no type: `fn as_num(p): *Num { return p; }`. The address of a field is `&s + offsetof(S, f)`.
+- **A slice lives in a function** and takes its length from its source: after `var b: u8[16]; var s: [u8] = &b;` it is 16. A
+  bare array, a pointer and a `Str` have none to give: `var s: [u8] = 0; slice_set(&s, p, n);`. `s[i]` is always checked
+  (exit 134). It is no parameter, result, field or global: pass `&s`, and read `slice_ptr(s)` and `slice_len(s)` there.
+- **A `"literal"` is a C string, and becomes a `Str` only as the argument of a parameter declared `: Str`.** Elsewhere write
+  `str_from("abc")`: `var s: Str = "abc";`, `s = "abc";`, a field and `return "abc";` compile to garbage.
+- **`==` on strings compares addresses, and `+` adds them** (it joins two literals alone): `streq(a, b)` for C strings,
+  `str_eq(a, b)` and `str_cat(a, b)` for `Str`.
+- **A number is printed with `println_int(x)`.** `println` takes one only as a bare name or a call that is declared an
+  integer: `println(s.n)`, `println(x + 1)`, a loop's `i` and a `const` crash, and nothing warns.
+- **`str_to_int` never fails** ("1a2" is 12): for text from outside use `str_to_int_ok(s, &out)`, 1 for a whole number.
+
+### Programs, libraries and targets
+- **The program shape**: `fn main() { ..; return 0; }`, then `var r = main();` and `sys_exit_group(r);`. `main` is also
+  called by itself, so without that last line it runs twice. `syscall(60, r)` ends only the calling thread. End `main` in
+  `return 0;`, not in `return println(..);`, which is a negative errno when the output is lost. The command line is in the
+  module `args`: `args_init();`, then `argc()` and `argv(n)`. Stderr is `eprint(s, strlen(s))`.
+- **Tests** (`.tcyr`): `main` ends in `return assert_summary();`, and the file in
+  `var r = main(); if (r > 0) { r = 1; } sys_exit_group(r);`. Where `main` ends in `var r = assert_summary(); }` the program
+  exits 0 whatever failed: `cyrius test` still fails it by its summary, `cyrius fuzz` and a script do not. Assert real
+  values (`assert_eq(got, want, "what")`), and name a test by its topic, never "pass2" or "v3".
+- **In a project the source writes no `include` for the modules of `[deps] stdlib`**: add there the one that you need. Those
+  of `[test] stdlib` reach `cyrius test` alone, not `build` or `check` of a `.tcyr`. Your own files:
+  `include "src/util.cyr"`, from the project's root. A file outside a project includes each `lib/<module>.cyr` that it uses.
+- **Names**: a bare `private` makes its file private by default, `public` re-exposes. What a file declares below `mod net;`
+  is `net_<name>` to the others. A function of yours with a library function's name replaces it for the library's own calls,
+  with a warning. A `_name` of `lib/` is private and can go in any release.
+- **Reserved words are a class**: the statement keywords (`stack`, `object`, `shared`, `secret` ..), the builtins (`load8`,
+  `union`, `f64_sqrt` ..), `sizeof`, `mulh64`, `fncall0` … `fncall8`. The compiler names the one you hit: rename it.
+- **`lib/` is filled by `cyrius deps`**, never symlinked, never edited by hand: a bug in it is fixed upstream.
+- **What nothing names is left out of the program.** Never walk from one global into the next: declare an array. A global
+  that only a loader or a tool reads needs a use in code that runs, or `[build] dce = false`.
+- **No bare system call numbers**: use the wrappers and `SYS_*` names of `lib/syscalls.cyr`, and for files the portable `x*`
+  set of `lib/io.cyr` (`xopen`, `xstat`, `xunlink`, ..). A number is x86_64 Linux's and can be another call elsewhere.
+- **Targets are real**: say what was run where. qemu and wine are not the hardware. An `#ifdef CYRIUS_ARCH_X86` /
+  `CYRIUS_ARCH_AARCH64` ladder compiles to nothing on riscv64: give it a `CYRIUS_ARCH_RISCV64` arm. `f64_exp`, `f64_ln` and
+  their kin need `include "lib/math.cyr"` on aarch64 and riscv64.
+- **Valid Cyrius that is refused or miscompiled is a compiler bug**: stop, make a minimal repro and tell the user.
 
 ## 4. The debug loop
 
-1. `cyrius check <file>` — diagnostics are `error:<file>:<line>:<col>: …` / `warning:…`; fix the
-   first error first (later ones may cascade).
-2. With the **cyrius-lsp** plugin installed, Claude Code's LSP tool answers `goToDefinition`,
-   `findReferences`, `hover` and `documentSymbol` on `.cyr`-family files, and `workspaceSymbol`
-   from cyrius 6.7.22 — prefer it to grepping for a definition.
-3. A wrong value at run time: shrink to a minimal `.cyr`, `cyrius run` it, and compare against the
-   guide's section for the construct. `cyrius build --bounds` (or `[build] bounds`) checks typed-array
-   and slice subscripts; `cyrius fuzz --poison` catches use-after-free and overruns in the allocator.
-4. Before claiming done: `cyrius build`, `cyrius test`, `cyrius fmt --check`, `cyrius lint` all
-   clean — report what each printed, not that it "should" pass.
+1. **Check, and fix the first error first**: `error:<file>:<line>:<col>: ..`, where `<source>` is the file you compile.
+   Without `--no-redirect` the manifest's entry is compiled in place of a module with no `include`: a broken one can pass.
+2. **With the cyrius-lsp plugin**, the LSP tool answers `goToDefinition`, `findReferences`, `hover`, `documentSymbol` and
+   `workspaceSymbol` on `.cyr`-family files: prefer it to grepping for a definition.
+3. **A wrong value at run time**: read the warnings of the build again, shrink to a minimal `.cyr`, `cyrius run` it, and
+   compare with the guide's section for the construct. `--bounds` (on `build`, `run`, `test`) also checks subscripts of
+   typed arrays. `cyrius fuzz --poison` stops at a write past a block or into a freed one, and at memory used after
+   `alloc_reset()`; end the harness in `return assert_summary();`. `--poison=ab` finds a read past a block.
+4. **Before claiming done**: `cyrius build`, `cyrius test`, `cyrius fmt --check` and `cyrius lint` (the `.tcyr` files too),
+   all clean. Lint exits 0 with warnings, and it does not replace the build. Report what each printed.

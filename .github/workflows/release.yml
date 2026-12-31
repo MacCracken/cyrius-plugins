@@ -93,8 +93,9 @@ jobs:
             ```
             /plugin marketplace add MacCracken/cyrius-plugins
             /plugin install ${{ steps.parse.outputs.name }}@cyrius-plugins
-            # or, if already installed:
-            /plugin marketplace update
+            # or, if already installed, in a shell, then start a new session:
+            claude plugin marketplace update cyrius-plugins
+            claude plugin update ${{ steps.parse.outputs.name }}@cyrius-plugins
             ```
 
             See [`plugins/${{ steps.parse.outputs.name }}/README.md`](https://github.com/MacCracken/cyrius-plugins/blob/${{ steps.parse.outputs.tag }}/plugins/${{ steps.parse.outputs.name }}/README.md)

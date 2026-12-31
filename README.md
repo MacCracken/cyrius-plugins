@@ -3,10 +3,9 @@
 Claude Code marketplace for the [Cyrius](https://github.com/MacCracken/cyrius)
 language toolchain.
 
-Sibling repo to the language itself — clean separation: Cyrius the
+Sibling repo to the language itself: Cyrius the
 compiler/stdlib/tooling lives in `MacCracken/cyrius`; the Claude Code
-wiring (LSP plumbing, slash commands, future agents/skills) lives
-here.
+wiring (the language server and the agent skills) lives here.
 
 ## Install
 
@@ -15,9 +14,15 @@ Add the marketplace once at user scope, then install plugins by name:
 ```sh
 /plugin marketplace add MacCracken/cyrius-plugins
 /plugin install cyrius-lsp@cyrius-plugins
+/plugin install cyrius-agent@cyrius-plugins
 ```
 
-Updates flow automatically: `/plugin marketplace update`.
+An installed plugin keeps its version until it is updated. For each plugin, then in a new session:
+
+```sh
+claude plugin marketplace update cyrius-plugins
+claude plugin update <name>@cyrius-plugins
+```
 
 > **If `/plugin marketplace add` reports "marketplace not found"** —
 > your Claude Code version may not resolve the `owner/repo` shorthand
@@ -34,8 +39,8 @@ Updates flow automatically: `/plugin marketplace update`.
 
 | Plugin | Status | Description |
 |--------|--------|-------------|
-| [`cyrius-lsp`](plugins/cyrius-lsp) | 0.3.0 | Wires `cyrius-lsp` to all `.cyr`-family files (`.cyr` / `.tcyr` / `.bcyr` / `.fcyr` / `.scyr` / `.smcyr`) — diagnostics from `cycc`, hover, go-to-definition, references, document and workspace symbols, semantic tokens; finds the server without `~/.cyrius/bin` on `PATH`. |
-| [`cyrius-agent`](plugins/cyrius-agent) | 0.1.1 | Agent skills: `writing-cyrius` (programs in Cyrius), `cyrius-language-dev` (work on the language itself), `cyrius-hardening` (the P(-1) pass). |
+| [`cyrius-lsp`](plugins/cyrius-lsp) | 0.3.1 | Wires `cyrius-lsp` to all `.cyr`-family files (`.cyr` / `.tcyr` / `.bcyr` / `.fcyr` / `.scyr` / `.smcyr`) — diagnostics from `cycc`, hover, go-to-definition, references, document and workspace symbols, semantic tokens; finds the server without `~/.cyrius/bin` on `PATH`. |
+| [`cyrius-agent`](plugins/cyrius-agent) | 0.2.0 | Agent skills, checked against cyrius 6.8.7: `writing-cyrius` (programs in Cyrius, and what an older pin does instead), `cyrius-language-dev` (work on the language itself), `cyrius-hardening` (the P(-1) pass). |
 
 Future slots land as additional entries here, not as bloat in the language repo.
 
@@ -68,13 +73,14 @@ cyrius-plugins/
 │       ├── .claude-plugin/
 │       │   └── plugin.json
 │       ├── skills/
-│       │   ├── writing-cyrius/       # SKILL.md + references/examples.md
+│       │   ├── writing-cyrius/       # SKILL.md + references/ (examples.md, by-pin.md)
 │       │   ├── cyrius-language-dev/  # SKILL.md
 │       │   └── cyrius-hardening/     # SKILL.md (P(-1))
 │       └── README.md
 ├── .github/
 │   └── workflows/
-│       └── validate.yml          # CI: validates manifests on push/PR
+│       ├── validate.yml          # CI: validates manifests on push/PR
+│       └── release.yml           # publishes a GitHub Release for a <name>--v<X.Y.Z> tag
 ├── docs/
 │   └── release-process.md        # how to cut a plugin release
 ├── LICENSE                       # GPL-3.0-only (matches MacCracken/cyrius)

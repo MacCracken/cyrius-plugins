@@ -7,9 +7,9 @@
 #   1. $CYRIUS_LSP          an explicit path to the server
 #   2. cyrius-lsp on PATH   what a configured shell already finds
 #   3. $CYRIUS_HOME/bin     a non-default toolchain home
-#   4. $HOME/.cyrius/bin    the default install (`cyrius lsp`, `install.sh`, `cyriusly setup`)
-# The server's own directory is put first on PATH, so whatever it spawns resolves to the same
-# toolchain it came from.
+#   4. $HOME/.cyrius/bin    the default install
+# The server's own directory is put first on PATH. The server looks for `cycc` and `cyrius` by itself,
+# in $HOME/.cyrius/bin before its own directory.
 run() {
     PATH="$(dirname "$1"):$PATH"
     export PATH
@@ -20,5 +20,5 @@ p=$(command -v cyrius-lsp 2>/dev/null) && [ -n "$p" ] && run "$p" "$@"
 for d in "${CYRIUS_HOME:-}" "${HOME:-}/.cyrius"; do
     if [ -n "$d" ] && [ -x "$d/bin/cyrius-lsp" ]; then run "$d/bin/cyrius-lsp" "$@"; fi
 done
-echo "cyrius-lsp: not found (\$CYRIUS_LSP, PATH, \$CYRIUS_HOME/bin, ~/.cyrius/bin) — build it with \`cyrius lsp\`" >&2
+echo "cyrius-lsp: not found (\$CYRIUS_LSP, PATH, \$CYRIUS_HOME/bin, ~/.cyrius/bin) — install the Cyrius toolchain, which has it (Linux and macOS)" >&2
 exit 127

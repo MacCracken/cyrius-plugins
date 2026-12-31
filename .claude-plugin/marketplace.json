@@ -10,7 +10,7 @@
     {
       "name": "cyrius-lsp",
       "description": "Cyrius language server (cyrius-lsp) wired to every .cyr-family extension (.cyr / .tcyr / .bcyr / .fcyr / .scyr / .smcyr): diagnostics from cycc through the cyrius CLI, hover, go-to-definition, references, document and workspace symbols, and semantic tokens; a launcher finds the server when ~/.cyrius/bin is not on PATH.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "author": {
         "name": "Robert MacCracken",
         "email": "robert.maccracken@gmail.com"
@@ -22,7 +22,7 @@
     {
       "name": "cyrius-agent",
       "description": "Agent skills for Cyrius: writing-cyrius (write, build, test and debug programs in any Cyrius project), cyrius-language-dev (work on the compiler, bootstrap and stdlib inside the cyrius repo) and cyrius-hardening (the P(-1) project-hardening pass).",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "author": {
         "name": "Robert MacCracken",
         "email": "robert.maccracken@gmail.com"

@@ -12,10 +12,13 @@ any Cyrius project gets diagnostics and navigation without per-repo config.
 Provided by [`cyrius-lsp`](https://github.com/MacCracken/cyrius/blob/main/programs/cyrius-lsp.cyr), which
 ships with the Cyrius toolchain:
 
-- **Diagnostics** — on open, change and save the server compiles through the `cyrius` CLI (`cyrius check`,
-  with the project's dependencies when a `cyrius.cyml` sits at or above the file) and turns the compiler's
-  `error:<file>:<line>:<col>:` / `warning:` lines into LSP diagnostics. A file outside any project is checked
-  by the server's own toolchain, never another project's pin.
+- **Diagnostics** — on open, change and save the server compiles the file on disk through the `cyrius` CLI and
+  turns the compiler's `error:<file>:<line>:<col>:` / `warning:` lines into LSP diagnostics. In a project
+  (a `cyrius.cyml` at or above the file) it compiles the program that includes the file, so a fragment gets the
+  errors that its entry gives it. A file that only a target includes which the server cannot compile for gets one
+  line of information instead, and `[lsp] skip` in `cyrius.cyml` names files that are never compiled. A file outside
+  any project is checked by the server's own toolchain, never another project's pin. The rules are in cyrius's
+  [`docs/guides/editor-integration.md`](https://github.com/MacCracken/cyrius/blob/main/docs/guides/editor-integration.md).
 - **Hover**, **go-to-definition** (across files), **references**, **document symbols** and **semantic tokens**
   — from the server's cross-file symbol table (fns, vars, enums, structs, enum members).
 - **Workspace symbols** (cyrius ≥ 6.7.22) — a case-insensitive name search over every file the open
@@ -37,8 +40,9 @@ requests are served to the `LSP` tool.
 /plugin install cyrius-lsp@cyrius-plugins
 ```
 
-The `cyrius-lsp` binary is built and installed by the Cyrius toolchain — `cyrius lsp` (or the installer /
-`cyriusly setup`) puts it at `~/.cyrius/bin/cyrius-lsp`.
+The `cyrius-lsp` binary comes with the Cyrius toolchain: every Linux and macOS install has it at
+`~/.cyrius/bin/cyrius-lsp`. (`cyrius lsp` and `cyriusly setup` build it from source, and work only inside a
+checkout of the cyrius repository.)
 
 ### How the server is found
 
@@ -51,13 +55,15 @@ launch, or a non-interactive SSH session, often does not. So the plugin starts t
 3. `$CYRIUS_HOME/bin/cyrius-lsp`;
 4. `~/.cyrius/bin/cyrius-lsp`.
 
-It puts the server's own directory first on `PATH`, so everything the server spawns comes from the same
-toolchain. The server itself then finds `cycc` and the `cyrius` CLI next to its own executable. If no
-server is found, the launcher exits 127 with one line on stderr naming the places it looked (shown in
-`/plugin` → Errors).
+It puts the server's own directory first on `PATH`. If no server is found, the launcher exits 127 with one line
+on stderr naming the places it looked (shown in `/plugin` → Errors).
 
-The launcher needs `/bin/sh` — Linux and macOS. On Windows, point a project's own `.lsp.json` at
-`cyrius-lsp.exe` instead.
+The server looks for `cycc` and the `cyrius` CLI by itself, in this order: `~/.cyrius/bin`, its own directory,
+`./build`, `/usr/local/lib/cyrius`, `$CYRIUS_HOME`. So the diagnostics of a server from another place still come
+from `~/.cyrius/bin` when that exists. In a project, `cyrius` then uses the version that `cyrius.cyml` pins.
+
+The launcher needs `/bin/sh`: Linux and macOS. There is no server for Windows yet: `cyrius-lsp` does not compile
+for it, and the Windows release has none.
 
 ### Turning it off for one project
 
@@ -83,15 +89,15 @@ marketplace root. Released versions are at
 [github.com/MacCracken/cyrius-plugins/releases](https://github.com/MacCracken/cyrius-plugins/releases),
 filtered to `cyrius-lsp--v*` tags.
 
-- **0.2.0** — the launcher (the server is found without `~/.cyrius/bin` on `PATH`); the capabilities and the
-  compiler name (`cycc`) brought up to date.
-- **0.1.0** — the initial wiring.
-
 ## History
 
+- **0.3.1** — this page and the launcher's error line corrected against cyrius 6.8.7: where the server comes from,
+  which compiler it runs, what it compiles for a file of a project, and that Windows has none.
 - **0.3.0** — documents workspace symbols and the full keyword set (both served by cyrius-lsp from
   cyrius 6.7.22).
-- **0.2.0** — a launcher finds the server when `~/.cyrius/bin` is not on Claude Code's `PATH`.
+- **0.2.0** — a launcher finds the server when `~/.cyrius/bin` is not on Claude Code's `PATH`; the capabilities and
+  the compiler name (`cycc`) brought up to date.
+- **0.1.0** — the initial wiring.
 
 Before this plugin, every Cyrius repo carried its own byte-identical `.lsp.json`. See the archived
 [proposal](https://github.com/MacCracken/cyrius/blob/main/docs/development/archive/consolidate-cyrius-lsp-claude-plugin.md).

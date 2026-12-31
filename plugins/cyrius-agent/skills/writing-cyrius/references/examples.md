@@ -7,16 +7,16 @@ directory the repos are checked out in (commonly `~/Repos/`); on GitHub each is
 ⚠ **Mind the pin.** Each repo's `cyrius.cyml` names the Cyrius version it targets. The cyrius repo
 itself and the folded stdlibs track the newest release; most other repos pin an older one, so a
 construct you meet there can be superseded (or a newer one missing). For current idiom prefer, in
-order: `cyrius/lib/` and `cyrius/programs/`, then the folded stdlibs, then everything else.
+order: `cyrius/lib/` and what `cyrius init` writes, then the folded stdlibs, then everything else.
 
 ## The most current idiom
 
 | Where | What to read it for |
 |---|---|
 | `cyrius/lib/*.cyr` | the stdlib — module layout, doc comments on every public fn, `Result` / allocator conventions |
-| `cyrius/programs/` | small complete programs (`cat.cyr`, `echo.cyr`, `calc.cyr`, `fib.cyr`, `brainfuck.cyr`) and real tools (`cyrfmt.cyr`, `cyrlint.cyr`, `cyrdoc.cyr`, `cyrius-lsp.cyr` — a JSON-RPC server) |
-| `cyrius/tests/tcyr/<bucket>/` | ~800 `.tcyr` tests in topical buckets — how to assert, skip (`assert_skip`) and structure a suite |
-| `cyrius/programs/cyrius-init-templates/` | what `cyrius init` writes: manifest, `main`, test, bench and fuzz skeletons |
+| `cyrius/programs/cyrius-init-templates/` | what `cyrius init` writes, and the shape of a program today: manifest, `main`, test, bench and fuzz skeletons |
+| `cyrius/programs/` | real tools (`cyrfmt.cyr`, `cyrlint.cyr`, `cyrdoc.cyr`, `cyrius-lsp.cyr`: a JSON-RPC server). The small ones (`cat.cyr`, `echo.cyr`, `calc.cyr`, `fib.cyr`, `brainfuck.cyr`) are for the language, not for the shape: top-level code that ends in a raw `syscall(60, 0)` |
+| `cyrius/tests/tcyr/<bucket>/` | the `.tcyr` corpus in topical buckets: how to assert, skip (`assert_skip`) and structure a suite |
 
 ## Libraries (a `[lib]` / `dist/` bundle consumers vendor)
 
@@ -27,7 +27,7 @@ order: `cyrius/lib/` and `cyrius/programs/`, then the folded stdlibs, then every
 | `sankoch` | compression: streaming decoders, bounded memory, a large `tests/tcyr` corpus |
 | `patra` | storage + SQL: a B-tree, fuzzed (`fuzz_btree.fcyr`) |
 | `sakshi` | tracing / structured logging; a small, readable library |
-| `sandhi` | HTTP/2, JSON-RPC, TLS policy: a server and client over the stdlib's sockets |
+| `sandhi` | HTTP and services: a client for HTTP/1.1 and HTTP/2 with a connection pool, a server for HTTP/1.1, JSON-RPC, a policy for TLS |
 | `niyama` | regex engines |
 | `ganita`, `hisab`, `pramana` | numeric: linear algebra, numerical methods, statistics (f64 code) |
 
@@ -87,8 +87,10 @@ integer-native ML), `rosnet` (dense tensor / BLAS substrate), `akshara` (BPE tok
 
 ## Test, bench and fuzz file shapes
 
-- `.tcyr` — a test program; `cyrius test` runs every one (recursive) and reads its exit status.
-- `.bcyr` — a benchmark (`cyrius bench`); see `cyrius/benches/` and `sigil/tests/bcyr/`.
-- `.fcyr` — a fuzz harness (`cyrius fuzz`, `--poison` for the allocator's red zones); see
-  `sigil/fuzz/`, `sankoch/fuzz/`, `patra/fuzz/`.
-- `.smcyr` / `.scyr` — smoke and soak programs (`cyrius smoke`, `cyrius soak`).
+- `.tcyr`: a test program. `cyrius test` runs every one under `tests/`, and reads its exit status and its summary line.
+- `.bcyr`: a benchmark. `cyrius bench` looks in `benches/` and `tests/`; see `cyrius/benches/` and `sigil/tests/bcyr/`.
+- `.fcyr`: a fuzz harness. `cyrius fuzz` looks in `fuzz/` and `tests/`, and reads the exit status alone; see
+  `cyrius/fuzz/`, `sigil/fuzz/`, `sankoch/fuzz/`, `patra/fuzz/`.
+- `.smcyr`: a smoke program in `tests/smcyr/` (`cyrius smoke`).
+- `.scyr`: a soak harness in `tests/scyr/`. `cyrius soak` works in the cyrius checkout alone, for it builds the
+  compiler first; elsewhere repeat `cyrius test` in a loop.
