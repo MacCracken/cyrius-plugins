@@ -50,7 +50,7 @@ Cyrius is a sovereign, self-hosting systems language: an i64 core, no libc, no t
 the flags and makes `include` resolve beside the entry file.
 
 **An optimized build** (x86_64 Linux, Intel macOS, agnos) does what the plain one does, faster: eleven small programs take
-<<FIG: 0.79>> of the cycles that they took with 6.8.7. Every other target takes the option and builds as without it. Test the
+0.79 of the cycles that they took with 6.8.7. Every other target takes the option and builds as without it. Test the
 build that you ship: with the key in the manifest `run`, `test`, `bench` and `fuzz` build so too; they take no `--release`
 themselves. Statements at top level are not optimized, nor is a function that holds a `defer`, a `secret var`, a closure or
 an `asm` block: put a hot loop into a function of its own. A line that is `#release` and nothing else is the same switch at
