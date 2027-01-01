@@ -7,7 +7,7 @@ description: Work on the Cyrius language itself — the cycc compiler, the seed 
 
 The cyrius repo is a self-hosting compiler: every change can break the compiler that builds the next compiler. The repo's own
 documents are the authority. This skill is the orientation and the runnable loop, never a substitute for them: where the two
-differ the repo is right. Checked against cyrius 6.8.7.
+differ the repo is right. Checked against cyrius 6.8.8.
 
 ## 1. Read before touching anything
 
@@ -56,7 +56,10 @@ sh scripts/check.sh <selector>                              # the gates that the
 - **Install with `fixpoint.cyr --install` and nothing else.** It refuses a stage that failed or is empty: a 0-byte compiler
   is equal to itself.
 - **The fixpoint does not cover the seed chain.** cybs knows far less than cycc and fails *silently* on code that cycc
-  compiles, so every `src/` change runs seed-derive.
+  compiles, so every `src/` change runs seed-derive. It names a compile that failed, with what the compiler said.
+- **cycc is an optimized build of itself**: `src/main.cyr` has the line `#release`. A gate that counts something in the
+  compiler's own code builds it with `CYRIUS_RELEASE=0`, or it counts another thing and stays green. To find the function that
+  an optimized build gets wrong, set `CYRIUS_FZ_CAP=N` (only the first N functions are optimized) and halve N.
 - **`build/cycc` is tracked, and a `src/` commit leaves it out**: the release's own commit carries the compiler built from the
   whole tree. So in between, a fresh checkout has an older compiler than its `src/`: build and install one before a gate.
   `build/cycc-native-aarch64` is tracked too. `check.sh` does not look at it; step 1b of the release gate does, and prints the
@@ -64,9 +67,12 @@ sh scripts/check.sh <selector>                              # the gates that the
 - **In the checkout the installed `cyrius` compiles with `./build/cycc`**, so `cyrius run` and `cyrius test` show a compiler
   change once it is installed there. The CLI itself is still the installed one: to try an edit of `cbt/`, build it,
   `./build/cycc < cbt/cyrius.cyr > <scratch>/cyrius`, and run that file.
-- **Before a host does**, two helpers check a change of codegen: `cyrius run programs/dev/xb.cyr <file.cyr>` runs one program
-  on x86_64, aarch64, riscv64, cx and PE and prints the five exit codes, and
-  `cyrius run programs/dev/oracle.cyr <first seed> <last seed>` makes programs together with what they must print.
+- **Before a host does**, these helpers check a change of codegen. Run each with `cyrius run programs/dev/<name>`:
+  - `xb.cyr <file.cyr>` runs one program on x86_64, aarch64, riscv64, cx and PE and prints the five exit codes;
+  - `oracle.cyr <first seed> <last seed>` makes programs together with what they must print (`--modes x86.r` is the optimized
+    build alone);
+  - `edges.cyr <first> <last>` asks what crosses the edge of a function, and compares a plain and an optimized build;
+  - `wiped_keys.cyr <first> <last>` looks for what is left of a wiped key.
 - **Cross-OS self-host is real hardware.** After a backend or stdlib change run `sh scripts/cross-os-selfhost.sh <host>` for
   each host that `CLAUDE.md` names. It runs the whole corpus there too, and exits 3 for a host that it cannot reach. qemu is
   not hardware, and a green CI is no proof.
