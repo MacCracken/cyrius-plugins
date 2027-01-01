@@ -91,8 +91,10 @@ filtered to `cyrius-lsp--v*` tags.
 
 ## History
 
-- **0.3.1** — this page and the launcher's error line corrected against cyrius 6.8.7: where the server comes from,
-  which compiler it runs, what it compiles for a file of a project, and that Windows has none.
+- **0.3.1** — this page and the launcher's error line corrected against cyrius 6.8.8: where the server comes from,
+  which compiler it runs, what it compiles for a file of a project, and that Windows has none. The server of
+  cyrius 6.8.8 answers every request: one that it does not know gets the protocol's error -32601, where an editor
+  waited for an answer that never came, and a request's id that is a string comes back as it was.
 - **0.3.0** — documents workspace symbols and the full keyword set (both served by cyrius-lsp from
   cyrius 6.7.22).
 - **0.2.0** — a launcher finds the server when `~/.cyrius/bin` is not on Claude Code's `PATH`; the capabilities and
