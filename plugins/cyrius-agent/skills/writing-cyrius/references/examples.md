@@ -92,5 +92,5 @@ integer-native ML), `rosnet` (dense tensor / BLAS substrate), `akshara` (BPE tok
 - `.fcyr`: a fuzz harness. `cyrius fuzz` looks in `fuzz/` and `tests/`, and reads the exit status alone; see
   `cyrius/fuzz/`, `sigil/fuzz/`, `sankoch/fuzz/`, `patra/fuzz/`.
 - `.smcyr`: a smoke program in `tests/smcyr/` (`cyrius smoke`).
-- `.scyr`: a soak harness in `tests/scyr/`. `cyrius soak` works in the cyrius checkout alone, for it builds the
-  compiler first; elsewhere repeat `cyrius test` in a loop.
+- `.scyr`: a soak harness in `tests/scyr/`. `cyrius soak [N]` runs the project's tests N times (100 without a
+  number), then each harness once. Through cyrius 6.8.7 it works in the cyrius checkout alone: repeat `cyrius test` in a loop.

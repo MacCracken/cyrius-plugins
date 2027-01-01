@@ -1,6 +1,6 @@
 # What differs by pin
 
-`[package] cyrius` in `cyrius.cyml` decides which language a project has. The skill's rules hold on cyrius 6.8.7. This page
+`[package] cyrius` in `cyrius.cyml` decides which language a project has. The skill's rules hold on cyrius 6.8.8. This page
 says what an older pin does instead, newest release first, and what to write that is right on both sides of the change.
 
 **How to read it.** A project pinned to X reads every table of a release NEWER than X: there the middle column holds. In
@@ -12,8 +12,33 @@ the middle column **SILENT** means that the older pin compiles the line and comp
 on the right were run on 6.7.24 and on the releases on both sides of each change, most of them on 6.7.15 too. A pin older than
 6.7.15 has more differences: read the guide at its tag, `git show <pin>:docs/guides/cyrius-guide.md` in a cyrius checkout.
 
-**To run a program on another pin**, change the pin in `cyrius.cyml` and call the default `cyrius`. With a `versions/<v>/bin`
-first in `PATH`, a bare `cyrius` compiles with the default compiler all the same, and only the warning *toolchain drift* says so.
+**To run a program on another pin**, change the pin in `cyrius.cyml` and call the default `cyrius`. Do not put a
+`versions/<v>/bin` first in `PATH`: with a v older than 6.8.8 a bare `cyrius` compiles with the default compiler all the same,
+and only the warning *toolchain drift* says so, in a project that pins v. From 6.8.8 it takes the compiler beside it.
+
+## 6.8.8
+
+| From 6.8.8 | An older pin | Right on both |
+|---|---|---|
+| `f(x)?` on an `Option` goes on with the value of a `Some` and returns the `None`. | **SILENT**: the other way round, a `None` goes on and a `Some` is returned. | `var t, v = f(x); if (is_none(t) == 1) { return None(); }` |
+| `?` is refused between an `Option` and a `Result`, and on an `Either`. | **SILENT**: a `None` handed out is read as an `Ok`, an `Err` as a `Some`. | Bind both values, and return a case of the function's own enum: `if (is_none(t) == 1) { return Err(7); }`. |
+| `callptr(p, x)?` with a variable `p` is refused where the program has an `Option` or an `Either`. | It crashes when the function gives a pair, and works on a box. | `var t, v = callptr(p, x);`; for a box `var r = callptr(p, x); var v = r?;`. |
+| A `"literal"`, or a value declared `: cstring`, stored in a `Str` is refused. | **SILENT**: the length is garbage. | `str_from("abc")`, `str_from(p)` |
+| `h = hz;` with a handle of another struct, or a `Str`, is refused. | **SILENT**: reads the other struct's bytes. | `fn as_s(p): *S { return p; }`, then `var h: *S = as_s(hz);` |
+| `o = if (c) { &o2 } else { &o3 };` copies the struct that is chosen. | **SILENT**: an address goes into `o`'s first field. | `if (c) { o = o2; } else { o = o3; }` |
+| `println(s.n)`, `println(x + 1)` with a declared `x`, a range's `i` and a `const` print the number. | **SILENT**: they crash. | `println_int(s.n)` |
+| A text in a field declared `i64` prints as a number. | It prints as the text. | Declare the field `cstring`. |
+| In a closure `x - s` with a captured `Str` that a call made is refused. | **SILENT**: computes with an address. | `x - s.len` |
+| A struct over 8 bytes that is passed by value inside an `#inline` call's arguments arrives whole. | **SILENT**, on 6.8.0 to 6.8.7, x86_64, beside another `#inline` call: a word of it can be wrong in `pick(y, sum(t, next(x)))`. | `var s = sum(t, next(x));` first, then `pick(y, s)`. |
+| `k = 0;` as the last thing done with a key takes it out of memory. | **SILENT**, x86_64: the word can stay in dead stack. | `defer { k = 0; }` at the top level of the body, or a `secret var` buffer for the key. |
+| `cyrius build --release`, `CYRIUS_RELEASE=1`, `release = true` under `[build]` and a line `#release` make an optimized build. | The option is *refused*, the key *warns* and does nothing, the variable and the line are not read. | The key in the manifest. |
+| A line `#release` alone is refused anywhere but at the head of the entry file, and `CYRIUS_RELEASE` with another value than 0 or 1. | The line is a comment, the variable is not read. | `# release`; another name for a variable of yours. |
+| `CYRIUS_IR` set to anything but 0 stops every compile. | `CYRIUS_IR=3` saves under 1 % of the instructions, the other values save nothing. | Take it out. |
+| `cyrius check --with-deps <file>` compiles the entry that includes the file, else the file by itself, and says which. | **SILENT**: for a file with no `include` it compiles `src/main.cyr` and says `ok`, also when that does not take the file in. | `--with-deps --no-redirect`, always the file itself: a global of another module is undefined there. |
+| `cyrius soak [N]` runs the project's tests N times. | It fails outside the cyrius checkout. | `cyrius test` in a loop. |
+| `f64_exp`, `f64_ln` and their kin compile for cx, with `include "lib/math.cyr"`. | *Refused* for cx. | |
+| On agnos a name is looked up (run against a fake kernel, no agnos was booted). | -1 for every name but `localhost` and those of `/etc/hosts`. | An address in place of the name. |
+| `tls_get_last_error(ctx)` says why a TLS connection failed. | *Refused*: undefined. | |
 
 ## 6.8.7
 
@@ -45,7 +70,7 @@ first in `PATH`, a bare `cyrius` compiles with the default compiler all the same
 |---|---|---|
 | A slice takes its length from its source: `var s: [u8] = &b;`, `u = s;`. `s = 0;` empties it. | **SILENT**: the declaration makes an address the length, so no index is stopped; `u = s;` keeps `u`'s length; `s = 0;` clears the pointer alone. | `var s: [u8] = 0; slice_set(&s, &b, n);`, `slice_set(&u, slice_ptr(&s), slice_len(&s));`, `slice_set(&s, 0, 0);` |
 | A bare `var buf[64]`, a pointer, a call and a `Str` as a slice's source are refused. | **SILENT**, as above. Right where the next line sets `s.len`. | `slice_set(&s, &buf, 64);`, `slice_set(&s, str_data(st), str_len(st));` |
-| In a closure the bare name of a captured struct over 8 bytes or a slice is refused where a word is wanted. | **SILENT**: `x - s` computes with an address. A `Str` from a call does so on every pin. | `x - s.x`, `first(&s)`, `str_len(s)` |
+| In a closure the bare name of a captured struct over 8 bytes or a slice is refused where a word is wanted. | **SILENT**: `x - s` computes with an address. A `Str` from a call does so through 6.8.7. | `x - s.x`, `first(&s)`, `str_len(s)` |
 | `f64_parse_n(s, n)` reads all `n` bytes: a guessed `n` can crash at the end of the memory. | It stops at the number's end. | `f64_parse(s)` for a text with a NUL, else the true length. |
 | `cyrius fuzz --poison` stops at memory used after `alloc_reset()`, and at a write into a freed block. | Both pass. A write past a block is seen on every pin. | |
 
