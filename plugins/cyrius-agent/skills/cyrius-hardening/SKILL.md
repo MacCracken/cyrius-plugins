@@ -28,15 +28,16 @@ cyrius audit                    # the project sweep: fmt, lint, docs, tests, ben
 ```
 
 All clean before going on. `cyrius lint` exits 0 with warnings (`--strict`: exit 2), so read its count. Fix what they report;
-don't silence a lint with a deferral unless the project's rules allow it and you say so. In the cyrius repo itself `lib/` is
-source: there it is `sh scripts/check.sh fmt` and `lint`.
+don't silence a lint with a deferral unless the project's rules allow it and you say so. `#skip-lint` on a line silences every
+rule for it from 6.8.8; through 6.8.7 three do not listen (a function's name, a global that reads a later one, an unmatched
+`}`). In the cyrius repo itself `lib/` is source: there it is `sh scripts/check.sh fmt` and `lint`.
 
 ## 2. The test sweep
 
 - **`cyrius test`** runs the whole `.tcyr` corpus (recursive). It names each failing file with its exit code or its signal, and
   fails a test whose summary counts failures though it exits 0. Read its FAIL lines, not the last line alone.
 - **A test or harness whose `main` ends in `var r = assert_summary(); }` exits 0 whatever fails**, from 6.8.7. `cyrius fuzz`, a
-  script and a CI step read the exit code alone and take it for green. `cyrius lint` of 6.8.7 names each one, and
+  script and a CI step read the exit code alone and take it for green. `cyrius lint` names each one from 6.8.7, and
   `return assert_summary();` is right on every pin.
 - **`cyrius fuzz`, then `cyrius fuzz --poison`**, which stops at a write past a heap block, and from 6.8.5 at a write into a
   freed one and at memory used after `alloc_reset()`. A block is looked at when the next one is allocated and in
@@ -45,6 +46,8 @@ source: there it is `sh scripts/check.sh fmt` and `lint`.
 - **`cyrius test --bounds`** stops at an index outside an array of known length, with exit 134 and the line.
   `cyrius coverage --exec` names the public functions that no test enters (with `-v`).
 - **`cyrius smoke`**, where `tests/smcyr/` exists.
+- **`cyrius soak [N]`**, from 6.8.8, finds a test that fails now and then: it runs the project's tests N times (100 without a
+  number), then each `.scyr` harness once. Through 6.8.7 it works in the cyrius checkout alone.
 - **Cross targets that the project claims**: `cyrius test --aarch64` and `--riscv64` (from 6.8.2) run under qemu, `--win` under
   wine. That is not the hardware: say which of the two it was, or that it was not run.
 - **In the cyrius repo itself** also the self-host fixpoint, seed-derive and the heap audit (`sh scripts/check.sh heapmap`): see
@@ -66,12 +69,16 @@ file is for vulnerabilities; everything else goes to `docs/development/issues/`.
   function that is dead in one program can be the library's API: check before removing it.
 - **Correctness edges**: overflow (`+?` checked, `+%` wrapping), off-by-ones, error paths that return 0 where a failure was
   meant (a stub fails *closed*), ignored `Result`s, and what compiles in silence: a function that can reach its `}` without a
-  `return` (0 from 6.8.7, whatever the register held before), `?` on an `Option`, a `"literal"` stored into a `Str`, a float
-  warning in the build. The writing-cyrius skill has each.
+  `return` (0 from 6.8.7, whatever the register held before), a float warning in the build, and through 6.8.7 `?` on an
+  `Option` and a `"literal"` stored into a `Str`. The writing-cyrius skill has each.
 - **Security surfaces**: input that crosses a boundary (network lengths, file and path input), temp files in shared directories
   (predictable names, no `O_EXCL` / `O_NOFOLLOW`), `sys_system` / exec built from data, buffer sizes, secrets left in memory. A
   finding is a *vulnerability* only when an attacker who does not control the project's own code can cross a boundary: name the
   attacker and the boundary, otherwise it is a bug.
+- **Keys in memory**: from 6.8.8 `k = 0;` as the last thing done with a local k takes its value out of memory, in a plain and
+  in an optimized build (the guide: *Wiping a key*). Through 6.8.7, on x86_64, the word can stay in the frame of a function
+  that was called: there a key lives in a `secret var` buffer, or `defer { k = 0; }` wipes it. No assignment reaches a copy
+  with another name, or a value that waits in the middle of an expression while a function runs.
 - **Optimization openings**: hot loops, repeated allocation, quadratic scans. Measured, not guessed.
 
 ## 5. Fix: the audit's output is fixes
