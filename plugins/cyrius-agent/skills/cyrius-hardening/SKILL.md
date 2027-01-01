@@ -48,6 +48,8 @@ rule for it from 6.8.8; through 6.8.7 three do not listen (a function's name, a 
 - **`cyrius smoke`**, where `tests/smcyr/` exists.
 - **`cyrius soak [N]`**, from 6.8.8, finds a test that fails now and then: it runs the project's tests N times (100 without a
   number), then each `.scyr` harness once. Through 6.8.7 it works in the cyrius checkout alone.
+- **A project that ships an optimized build** (from 6.8.8) is tested in that build: `release = true` in its manifest does it, and
+  for one that is built with `cyrius build --release` it is `CYRIUS_RELEASE=1 cyrius test`.
 - **Cross targets that the project claims**: `cyrius test --aarch64` and `--riscv64` (from 6.8.2) run under qemu, `--win` under
   wine. That is not the hardware: say which of the two it was, or that it was not run.
 - **In the cyrius repo itself** also the self-host fixpoint, seed-derive and the heap audit (`sh scripts/check.sh heapmap`): see
