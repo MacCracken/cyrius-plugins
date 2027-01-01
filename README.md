@@ -40,7 +40,7 @@ claude plugin update <name>@cyrius-plugins
 | Plugin | Status | Description |
 |--------|--------|-------------|
 | [`cyrius-lsp`](plugins/cyrius-lsp) | 0.3.1 | Wires `cyrius-lsp` to all `.cyr`-family files (`.cyr` / `.tcyr` / `.bcyr` / `.fcyr` / `.scyr` / `.smcyr`) — diagnostics from `cycc`, hover, go-to-definition, references, document and workspace symbols, semantic tokens; finds the server without `~/.cyrius/bin` on `PATH`. |
-| [`cyrius-agent`](plugins/cyrius-agent) | 0.2.0 | Agent skills, checked against cyrius 6.8.7: `writing-cyrius` (programs in Cyrius, and what an older pin does instead), `cyrius-language-dev` (work on the language itself), `cyrius-hardening` (the P(-1) pass). |
+| [`cyrius-agent`](plugins/cyrius-agent) | 0.2.0 | Agent skills, checked against cyrius 6.8.8: `writing-cyrius` (programs in Cyrius, and what an older pin does instead), `cyrius-language-dev` (work on the language itself), `cyrius-hardening` (the P(-1) pass). |
 
 Future slots land as additional entries here, not as bloat in the language repo.
 
