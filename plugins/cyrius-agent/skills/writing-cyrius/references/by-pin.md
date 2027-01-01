@@ -14,7 +14,8 @@ on the right were run on 6.7.24 and on the releases on both sides of each change
 
 **To run a program on another pin**, change the pin in `cyrius.cyml` and call the default `cyrius`. Do not put a
 `versions/<v>/bin` first in `PATH`: with a v older than 6.8.8 a bare `cyrius` compiles with the default compiler all the same,
-and only the warning *toolchain drift* says so, in a project that pins v. From 6.8.8 it takes the compiler beside it.
+and only the warning *toolchain drift* says so, in a project that pins v. From 6.8.8 it takes the compiler beside it; in a
+project that pins another version, the pinned one.
 
 ## 6.8.8
 
@@ -23,7 +24,7 @@ and only the warning *toolchain drift* says so, in a project that pins v. From 6
 | `f(x)?` on an `Option` goes on with the value of a `Some` and returns the `None`. | **SILENT**: the other way round, a `None` goes on and a `Some` is returned. | `var t, v = f(x); if (is_none(t) == 1) { return None(); }` |
 | `?` is refused between an `Option` and a `Result`, and on an `Either`. | **SILENT**: a `None` handed out is read as an `Ok`, an `Err` as a `Some`. | Bind both values, and return a case of the function's own enum: `if (is_none(t) == 1) { return Err(7); }`. |
 | `callptr(p, x)?` with a variable `p` is refused where the program has an `Option` or an `Either`. | It crashes when the function gives a pair, and works on a box. | `var t, v = callptr(p, x);`; for a box `var r = callptr(p, x); var v = r?;`. |
-| A `"literal"`, or a value declared `: cstring`, stored in a `Str` is refused. | **SILENT**: the length is garbage. | `str_from("abc")`, `str_from(p)` |
+| A `"literal"`, or a value declared `: cstring`, stored in a `Str` is refused. | **SILENT**: the length is garbage. Only `s = p;` *warns*. | `str_from("abc")`, `str_from(p)` |
 | `h = hz;` with a handle of another struct, or a `Str`, is refused. | **SILENT**: reads the other struct's bytes. | `fn as_s(p): *S { return p; }`, then `var h: *S = as_s(hz);` |
 | `o = if (c) { &o2 } else { &o3 };` copies the struct that is chosen. | **SILENT**: an address goes into `o`'s first field. | `if (c) { o = o2; } else { o = o3; }` |
 | `println(s.n)`, `println(x + 1)` with a declared `x`, a range's `i` and a `const` print the number. | **SILENT**: they crash. | `println_int(s.n)` |
@@ -34,9 +35,9 @@ and only the warning *toolchain drift* says so, in a project that pins v. From 6
 | `cyrius build --release`, `CYRIUS_RELEASE=1`, `release = true` under `[build]` and a line `#release` make an optimized build. | The option is *refused*, the key *warns* and does nothing, the variable and the line are not read. | The key in the manifest. |
 | A line `#release` alone is refused anywhere but at the head of the entry file, and `CYRIUS_RELEASE` with another value than 0 or 1. | The line is a comment, the variable is not read. | `# release`; another name for a variable of yours. |
 | `CYRIUS_IR` set to anything but 0 stops every compile. | `CYRIUS_IR=3` saves under 1 % of the instructions, the other values save nothing. | Take it out. |
-| `cyrius check --with-deps <file>` compiles the entry that includes the file, else the file by itself, and says which. | **SILENT**: for a file with no `include` it compiles `src/main.cyr` and says `ok`, also when that does not take the file in. | `--with-deps --no-redirect`, always the file itself: a global of another module is undefined there. |
+| `cyrius check --with-deps <file>`, for a file with no `include` of its own, compiles the entry that includes it, else the file by itself, and says which. | **SILENT**: it compiles `src/main.cyr` and says `ok`, also when that does not take the file in. | `--with-deps --no-redirect`, always the file itself: a global of another module is undefined there. |
 | `cyrius soak [N]` runs the project's tests N times. | It fails outside the cyrius checkout. | `cyrius test` in a loop. |
-| `f64_exp`, `f64_ln` and their kin compile for cx, with `include "lib/math.cyr"`. | *Refused* for cx. | |
+| `f64_exp`, `f64_ln`, `f64_sin` and their kin compile for cx (`--target=cx`), with the module `math`. | *Refused* for cx. | |
 | On agnos a name is looked up (run against a fake kernel, no agnos was booted). | -1 for every name but `localhost` and those of `/etc/hosts`. | An address in place of the name. |
 | `tls_get_last_error(ctx)` says why a TLS connection failed. | *Refused*: undefined. | |
 

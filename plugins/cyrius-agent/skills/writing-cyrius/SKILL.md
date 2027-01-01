@@ -36,7 +36,7 @@ Cyrius is a sovereign, self-hosting systems language: an i64 core, no libc, no t
 | Build one file | `cyrius build <src> <out>`: **always name the output** |
 | Optimized build | `cyrius build --release`, or `release = true` under `[build]` · the tests so: `CYRIUS_RELEASE=1 cyrius test` |
 | Compile + run | `cyrius run <src.cyr> [args]` |
-| Check one file | `cyrius check --with-deps <file>` in a project · `cyrius check <file>` outside one |
+| Check one file | `cyrius check --with-deps <file>` in a project (§ 4.1 says what it compiles) · `cyrius check <file>` outside one |
 | Tests | `cyrius test` (every `.tcyr`, recursive) · `cyrius test <file\|dir>` |
 | Benchmarks / fuzz | `cyrius bench` · `cyrius fuzz [--poison] [file\|dir]` |
 | Format / lint / vet | `cyrius fmt --check <files>` (`cyrius fmt <file>` rewrites) · `cyrius lint <files>` · `cyrius vet <entry>` |
@@ -52,8 +52,9 @@ the flags and makes `include` resolve beside the entry file.
 **An optimized build** (x86_64 Linux, Intel macOS, agnos) does what the plain one does, faster: eleven small programs take
 <<FIG: 0.79>> of the cycles that they took with 6.8.7. Every other target takes the option and builds as without it. Test the
 build that you ship: with the key in the manifest `run`, `test`, `bench` and `fuzz` build so too; they take no `--release`
-themselves. Statements at top level are not optimized: put a hot loop into a function. A line that is `#release` and nothing
-else is the same switch at the head of the entry file, and refused elsewhere: as a comment write `# release`.
+themselves. Statements at top level are not optimized, nor is a function that holds a `defer`, a `secret var`, a closure or
+an `asm` block: put a hot loop into a function of its own. A line that is `#release` and nothing else is the same switch at
+the head of the entry file, and refused elsewhere: as a comment write `# release`. The guide: *An optimized build*.
 
 ## 3. Rules that bite (each costs a wrong program or a failed build)
 
@@ -76,7 +77,8 @@ else is the same switch at the head of the entry file, and refused elsewhere: as
   and the caller reads `v` as the tag. The payload is one word: a struct is refused, a float comes out as `var d: f64 = v;`.
 - **`?` takes a `Result` or an `Option` apart**: `var v = f()?;` goes on with the payload of `Ok` or `Some`, and returns the
   `Err` or the `None`. The function around it gives the same enum: between an `Option` and a `Result` it is refused, and so
-  it is on an `Either`. For a call through a variable bind both values: `var t, v = callptr(p, x);`.
+  it is on an `Either`. Of an enum of yours the first variant, tag 0, goes on. For a call through a variable bind both
+  values: `var t, v = callptr(p, x);`.
 - **An `enum` of yours with data**: `enum E: union { V(P); W(); }` is a value to store, copy and match with `V(x) =>`.
   `enum E: stack` is two values as a `Result` is, with arms `V =>`. A plain `enum E { V(a, b); W(); }` is a box on the heap:
   `match load64(b) { V => { .. load64(b + 8) .. } .. }`, and `match b` takes no arm, in silence.
@@ -110,10 +112,10 @@ else is the same switch at the head of the entry file, and refused elsewhere: as
   where a bare `p` is garbage and nothing warns.
 - **`==` on strings compares addresses, and `+` adds them** (it joins two literals alone): `streq(a, b)` for C strings,
   `str_eq(a, b)` and `str_cat(a, b)` for `Str`.
-- **A number is printed with `println_int(x)`.** `println` prints one where the compiler knows that it is an integer: a name,
-  a field or a call declared so, `x + 1` with such an `x`, a range's `i`, a `const`. A name without a type (`var n = 5;`) and
-  an element of an `i64[N]` crash, and nothing warns. A text in a field declared `i64` prints as its address: declare the
-  field `cstring`.
+- **A number is printed with `println_int(x)`.** `println` is for a C string or a `Str`, and prints a number where the
+  compiler knows that it is an integer: a name, a field or a call declared so, `x + 1` with such an `x`, a range's `i`, a
+  `const`. A name without a type (`var n = 5;`) and an element of an `i64[N]` crash, and nothing warns. A text in a field
+  declared `i64` prints as its address: declare the field `cstring`.
 - **`str_to_int` never fails** ("1a2" is 12): for text from outside use `str_to_int_ok(s, &out)`, 1 for a whole number.
 
 ### Programs, libraries and targets
@@ -130,7 +132,7 @@ else is the same switch at the head of the entry file, and refused elsewhere: as
   `include "src/util.cyr"`, from the project's root. A file outside a project includes each `lib/<module>.cyr` that it uses.
 - **Names**: a bare `private` makes its file private by default, `public` re-exposes. What a file declares below `mod net;`
   is `net_<name>` to the others. A function of yours with a library function's name replaces it for the library's own calls,
-  with a warning. A `_name` of `lib/` is private and can go in any release.
+  with a warning, and is refused where the declared types differ. A `_name` of `lib/` is private and can go in any release.
 - **Reserved words are a class**: the statement keywords (`stack`, `object`, `shared`, `secret` ..), the builtins (`load8`,
   `union`, `f64_sqrt` ..), `sizeof`, `mulh64`, `fncall0` … `fncall8`. The compiler names the one you hit: rename it.
 - **`lib/` is filled by `cyrius deps`**, never symlinked, never edited by hand: a bug in it is fixed upstream.
@@ -141,15 +143,19 @@ else is the same switch at the head of the entry file, and refused elsewhere: as
 - **An `asm` block gives back the registers that a called function keeps**, on x86_64 `rbx`, `rbp`, `rsp` and `r12` to `r15`:
   the callers' locals are there. `cpuid` changes `rbx`.
 - **Targets are real**: say what was run where. qemu and wine are not the hardware. An `#ifdef CYRIUS_ARCH_X86` /
-  `CYRIUS_ARCH_AARCH64` ladder compiles to nothing on riscv64: give it a `CYRIUS_ARCH_RISCV64` arm. `f64_exp`, `f64_ln` and
-  their kin need `include "lib/math.cyr"` on aarch64, riscv64 and cx.
-- **Valid Cyrius that is refused or miscompiled is a compiler bug**: stop, make a minimal repro and tell the user.
+  `CYRIUS_ARCH_AARCH64` ladder compiles to nothing on riscv64: give it a `CYRIUS_ARCH_RISCV64` arm. The module `math` is
+  needed for `f64_sin` and `f64_cos` on every target, and for `f64_exp`, `f64_ln`, `f64_log2`, `f64_exp2` and `f64_atan` on
+  aarch64, riscv64 and cx (bytecode, `--target=cx`).
+- **Valid Cyrius that is refused or miscompiled is a compiler bug**: stop, make a minimal repro and tell the user. Where an
+  optimized build gives another answer than the plain one, say so; the guide's *Switches for finding a compiler bug* narrow it
+  down.
 
 ## 4. The debug loop
 
 1. **Check, and fix the first error first**: `error:<file>:<line>:<col>: ..`, where `<source>` is the file you compile.
-   `check --with-deps` compiles the entry that includes the file, else the file by itself, and its first line says which.
-   `--no-redirect` always takes the file itself; a global of another module is undefined there.
+   `check --with-deps` compiles a file that has an `include` of its own by itself. Any other goes through the entry that
+   includes it, or by itself when the entry does not, and the first line says which. By itself, a global of another module is
+   *undefined variable* though nothing is wrong: check the entry instead. `--no-redirect` always takes the file itself.
 2. **With the cyrius-lsp plugin**, the LSP tool answers `goToDefinition`, `findReferences`, `hover`, `documentSymbol` and
    `workspaceSymbol` on `.cyr`-family files: prefer it to grepping for a definition.
 3. **A wrong value at run time**: read the warnings of the build again, shrink to a minimal `.cyr`, `cyrius run` it, and
